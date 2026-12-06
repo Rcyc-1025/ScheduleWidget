@@ -911,17 +911,20 @@ static void enable_round_corners(HWND hwnd)
 
 void widget_pin_desktop(void)
 {
-    /* 桌面层钉扎：把主窗口插到 Progman 正上方（桌面壁纸/图标之上、
-     * 所有普通应用窗口之下）。
+    /* 桌面层钉扎：把主窗口放在 Progman 正上方、所有可见应用之下。
      *
-     * 关键：SetWindowPos(hwnd, X) 把 hwnd 放到 X 下方。如果直接用
-     * SetWindowPos(widget, progman) 会把组件沉到 Progman 之下（壁纸
-     * 后面）→ 不可见。必须找到 Progman 正上方的窗口，插到它下方，
-     * 这样组件就在 Progman 正上方。
+     * 不能直接 SetWindowPos(widget, progman)：那会沉到壁纸后面。
+     * 原来的做法是取 GetWindow(progman, GW_HWNDPREV) 作为锚点，
+     * 但该窗口常是受保护的隐藏窗口（输入法 / NVIDIA 覆盖层），
+     * 跨进程插入会被拒绝（ERROR_ACCESS_DENIED），于是 Win+D 后
+     * Progman 升到组件上方，组件被桌面盖住。
      *
-     * - 普通模式：Progman 在底部，组件插到其上方、应用之下 → 被应用遮挡
-     * - 桌面模式（Win+D 最小化所有应用）：没有可见应用遮挡 → 组件可见
-     * - 若组件已在 Progman 正上方 → 无需移动
+     * 改为沿 Z 序向上找第一个可见且未最小化的窗口作为锚点：
+     * - 普通模式：锚点是当前最底层的可见应用 → 组件插在它下方，
+     *   仍在 Progman 上方、应用之下。
+     * - 桌面模式（Win+D）：应用都已最小化，找不到普通锚点 →
+     *   临时置顶（TOPMOST）；此时没有应用会被遮挡。
+     * - 组件已经是最底层可见窗口 → 无需移动。
      * 不碰 Progman/WorkerW 层级本身，与 Wallpaper Engine 兼容。 */
     if (!g.hwndMain || !IsWindowVisible(g.hwndMain)) return;
     HWND progman = FindWindowW(L"Progman", NULL);
@@ -941,18 +944,40 @@ void widget_pin_desktop(void)
                          SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         return;
     }
-    /* 找 Progman 正上方的窗口 */
-    HWND aboveProg = GetWindow(progman, GW_HWNDPREV);
-    if (!aboveProg) {
-        /* Progman 在最顶部（罕见）—— 把组件也置顶 */
-        SetWindowPos(g.hwndMain, HWND_TOP, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-    } else if (aboveProg != g.hwndMain) {
-        /* 组件不在 Progman 正上方 → 插到 aboveProg 下方（Progman 上方） */
-        SetWindowPos(g.hwndMain, aboveProg, 0, 0, 0, 0,
+    /* 从 Progman 上方开始，向 Z 序更高处找普通应用窗口。
+     * 跳过自己：自己可能正是目前最底层可见窗口；跳过不可见/最小化窗口。
+     * 任务栏、输入法、NVIDIA 覆盖层等本身是 TOPMOST 的窗口也要跳过：
+     * 插到它们下方会把组件也留在置顶层，应用恢复后就会盖住普通窗口。 */
+    HWND anchor = GetWindow(progman, GW_HWNDPREV);
+    while (anchor) {
+        if (anchor == g.hwndMain || !IsWindowVisible(anchor) || IsIconic(anchor) ||
+            (GetWindowLongPtr(anchor, GWL_EXSTYLE) & WS_EX_TOPMOST)) {
+            anchor = GetWindow(anchor, GW_HWNDPREV);
+            continue;
+        }
+        /* 找到了普通应用：如果组件还带着上次 Win+D 的 TOPMOST 标志，
+         * 先撤掉，再插到应用下方。 */
+        if (GetWindowLongPtr(g.hwndMain, GWL_EXSTYLE) & WS_EX_TOPMOST)
+            SetWindowPos(g.hwndMain, HWND_NOTOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        /* 已经在锚点正下方，不必每秒重复调整 */
+        if (GetWindow(anchor, GW_HWNDNEXT) == g.hwndMain)
+            return;
+        if (SetWindowPos(g.hwndMain, anchor, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE))
+            return;
+        anchor = GetWindow(anchor, GW_HWNDPREV);
+    }
+    /* 没有普通应用可见。只有前台确实是桌面（Win+D / 显示桌面）时才临时
+     * 置顶：Progman 此时可能是 TOPMOST，普通窗口无法盖过它。
+     * 前台若是全屏置顶游戏等窗口，则保持现状，避免把组件盖到它上面。 */
+    HWND fg = GetForegroundWindow();
+    wchar_t fgCls[64];
+    if (fg && GetClassNameW(fg, fgCls, 64) &&
+        (!wcscmp(fgCls, L"Progman") || !wcscmp(fgCls, L"WorkerW"))) {
+        SetWindowPos(g.hwndMain, HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
-    /* else: 组件已在 Progman 正上方，无需移动 */
 }
 
 void widget_apply_pos(void)

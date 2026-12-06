@@ -5,8 +5,8 @@
 1 24 "app.manifest"
 
 1 VERSIONINFO
- FILEVERSION 1,1,0,0
- PRODUCTVERSION 1,1,0,0
+ FILEVERSION 1,2,0,0
+ PRODUCTVERSION 1,2,0,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS VOS_NT_WINDOWS32
@@ -19,12 +19,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Rcyc-1025"
             VALUE "FileDescription", "Schedule Widget"
-            VALUE "FileVersion", "1.1.0.0"
+            VALUE "FileVersion", "1.2.0.0"
             VALUE "InternalName", "ScheduleWidget"
             VALUE "LegalCopyright", "Copyright (c) 2026 Rcyc-1025"
             VALUE "OriginalFilename", "ScheduleWidget.exe"
             VALUE "ProductName", "ScheduleWidget"
-            VALUE "ProductVersion", "1.1.0.0"
+            VALUE "ProductVersion", "1.2.0.0"
             VALUE "Comments", "https://github.com/Rcyc-1025/ScheduleWidget"
         END
     END

@@ -118,6 +118,7 @@ Get-FileHash .\ScheduleWidget.exe -Algorithm SHA256
 
 - **收起态**：点击「—」折叠为胶囊；悬停可看完整备注，**滚轮上下**切换当天不同日程。
 - **回到今日**：翻到其他月份或选中其他日期后，月份行会出现「今」按钮，点击即回到今天。
+- **按 Win+D 显示桌面**：组件保持可见；再次按 Win+D 返回应用时，组件自动回到应用窗口下方，不抢焦点。
 - **导入窗口的「示范文件」**按钮会生成 4 种格式的示例文件，可对照格式编辑后再导入。
 
 ### 导入文件格式
@@ -376,6 +377,8 @@ After launching, the window appears at the bottom-right corner of the screen. Ri
 | Clear All Events | Wipe all events (irreversible — export a backup first) |
 
 Interaction tips:
+
+- **Show desktop (Win+D)**: the widget stays visible on the desktop; pressing Win+D again restores it beneath app windows without stealing focus.
 
 - **Collapsed state**: Click "—" to fold into a pill; hover to see full notes, **scroll wheel** to switch between today's events.
 - **Back to today**: After navigating to another month or selecting another date, a "Today" button appears in the month header — click to return.
